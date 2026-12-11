@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>スネーク | SNAKE</title>
+<style>
+  :root {
+    --ink: #231f3d;
+    --shell: #c1b5ff;
+    --cream: #fff9e8;
+    --gold: #ffdc61;
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+    color: var(--ink);
+    background: #fff3d4;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 18px 12px 28px;
+    background-image: linear-gradient(#e4b77836 1.5px, transparent 1.5px),
+                      linear-gradient(90deg, #e4b77836 1.5px, transparent 1.5px);
+    background-size: 32px 32px;
+  }
+  .game {
+    width: min(100%, 554px, max(332px, calc(74vh - 42px)));
+    width: min(100%, 554px, max(332px, calc(74svh - 42px)));
+    min-width: 0;
+    border: 3px solid var(--ink);
+    border-radius: 28px;
+    background: var(--shell);
+    box-shadow: inset 0 4px #ded7ff, inset 0 -4px #aa97ec,
+                0 7px #8c76ca, 0 10px var(--ink), 9px 17px 0 #603e5622;
+    container-type: inline-size;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  header, .controls { display: flex; align-items: center; justify-content: space-between }
+  header { padding: 4.3% 4.8% 3.7%; gap: 2% }
+  h1 { display: flex; width: 48%; align-items: center; gap: 4%; margin: 0 }
+  .mascot { width: 25%; flex: none; overflow: visible }
+  .wordmark { width: 71%; filter: drop-shadow(0 3px 0 #faf4ff) }
+  .stats { display: flex; gap: 4.2cqw; align-items: center }
+  .stat { display: grid; gap: .7cqw; justify-items: center }
+  .label { font-size: clamp(10px, 2.5cqw, 13px); font-weight: 800; line-height: 1.2; letter-spacing: .06em }
+  .value {
+    font: 900 clamp(18px, 5.6cqw, 32px)/1 "SFMono-Regular", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .04em;
+  }
+  .speed { display: flex; gap: 1.2cqw; align-items: center }
+  .bars { display: flex; align-items: flex-end; gap: .5cqw; height: 3.9cqw }
+  .bars i { width: 1.1cqw; background: #9282cb; border-radius: 1px }
+  .bars .on { background: var(--ink) }
+  .bars i:nth-child(1) { height: 28% }
+  .bars i:nth-child(2) { height: 46% }
+  .bars i:nth-child(3) { height: 64% }
+  .bars i:nth-child(4) { height: 82% }
+  .bars i:nth-child(5) { height: 100% }
+  .screen {
+    position: relative;
+    margin: 0 4%;
+    border: 4px solid var(--ink);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #1a1d32;
+    color: var(--cream);
+    box-shadow: 0 3px 0 #e8deff, 0 -2px 0 #8a76c6;
+    touch-action: none;
+  }
+  canvas { width: 100%; height: auto; aspect-ratio: 1; display: block }
+  .intro, .notice { position: absolute; inset: 0; pointer-events: none; text-align: center }
+  .ready {
+    position: absolute; top: 29%; left: 50%; transform: translate(-50%, -50%);
+    width: 64%; display: flex; align-items: center; justify-content: space-between;
+  }
+  .ready svg { width: 77%; filter: drop-shadow(0 .8cqw #8871c9) }
+  .spark {
+    width: 6.5%; aspect-ratio: 1; background: var(--gold);
+    clip-path: polygon(40% 0,60% 0,60% 28%,72% 28%,72% 40%,100% 40%,100% 60%,72% 60%,72% 72%,60% 72%,60% 100%,40% 100%,40% 72%,28% 72%,28% 60%,0 60%,0 40%,28% 40%,28% 28%,40% 28%);
+  }
+  .rules { position: absolute; width: 100%; top: 70%; line-height: 1.85;
+    color: #d4d5ed; font-weight: 600; font-size: clamp(12px, 3.05cqw, 17px); letter-spacing: .055em }
+  .rules b { color: var(--gold) }
+  .notice {
+    background: #12132ac9;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.5cqw; padding: 5%;
+  }
+  .notice strong { font-size: clamp(23px, 7.2cqw, 43px); line-height: 1.4; letter-spacing: .06em; color: var(--gold) }
+  .notice span { font-weight: 700; font-size: clamp(13px, 3.5cqw, 20px); line-height: 1.8 }
+  .controls { padding: 4.5% 4% 4%; align-items: start; gap: 4% }
+  .pad { width: 54%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6cqw }
+  .primary { width: 41%; display: grid }
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    color: var(--ink); background: var(--cream); font: inherit; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 2.5px solid var(--ink); border-radius: clamp(7px, 2.3cqw, 13px);
+    height: clamp(39px, 11.4cqw, 62px); padding: 0; min-width: 0;
+    box-shadow: inset 0 3px #ffffff88, 0 3px #c5b998, 0 5px var(--ink);
+  }
+  button:focus-visible { outline: 3px solid #5540b2; outline-offset: 4px }
+  @media (hover:hover) { button:hover { filter: brightness(1.06) } }
+  button:active { translate: 0 3px; box-shadow: 0 2px var(--ink) }
+  .pad svg { width: 52%; fill: currentColor }
+  #action {
+    background: var(--gold); gap: 1.5cqw; white-space: nowrap;
+    box-shadow: inset 0 3px #fff4ae, 0 3px #d19735, 0 5px var(--ink);
+    font-size: clamp(13px, 4.15cqw, 22px); letter-spacing: .015em;
+  }
+  #action:active { box-shadow: 0 2px var(--ink) }
+  #action svg { width: .85em; height: .85em; fill: currentColor }
+  .hint {
+    grid-column: 1/-1; text-align: center; margin-top: calc(6px + 1.5cqw);
+    font: 700 clamp(10px, 2.5cqw, 13px)/1.35 "Hiragino Sans", "Yu Gothic", sans-serif;
+    color: #4b416e; letter-spacing: .045em;
+  }
+  .pad .hint { margin-top: 6px }
+  .touch { display: none }
+  @media (pointer:coarse) {
+    .keyboard { display: none }
+    .touch { display: inline }
+  }
+  @media (max-width: 380px), (max-height: 590px) {
+    body { padding: 10px 8px 22px }
+    .game { border-radius: 20px }
+    .screen { border-width: 3px }
+    button { border-width: 2px }
+    .stats { gap: 3cqw }
+  }
+  @media (max-height: 490px) and (min-width: 480px) {
+    .game {
+      display: grid; grid-template-columns: minmax(0, 1fr) 185px;
+      grid-template-rows: 1fr 1.35fr; column-gap: 14px;
+      width: min(100%, calc(100svh + 162px)); padding: 10px;
+    }
+    .screen { grid-area: 1 / 1 / 3 / 2; align-self: center; margin: 0 }
+    header, .controls { flex-direction: column; gap: 12px; padding: 0; align-items: center }
+    header { align-self: end; padding-bottom: 12px }
+    h1 { width: 86% }
+    .stat { gap: 2px }
+    .value { font-size: 21px }
+    .label, .hint { font-size: 11px }
+    .bars { height: 16px }
+    .bars i { width: 5px }
+    .pad, .primary { width: 100%; gap: 6px }
+    .pad .hint, .primary .hint { margin-top: 3px }
+    .controls { align-self: start }
+    button { height: 39px; border-radius: 9px }
+    #action { font-size: 17px }
+    .rules { font-size: 12px }
+    .notice strong { font-size: 23px }
+    .notice span { font-size: 13px; text-wrap: balance }
+  }
+  @media (max-height: 490px) and (max-width: 479px) {
+    .game { width: min(100%, max(264px, calc(100svh - 122px))) }
+    header { padding: 2.5% 4% }
+    .controls { padding: 3% 4% 4% }
+    button { height: 35px }
+    .hint { display: none }
+  }
+  @media (max-height: 325px) {
+    .hint { display: none }
+  }
+</style>
+</head>
+<body>
+<main class="game" aria-label="スネークゲーム">
+  <header>
+    <h1 aria-label="スネーク">
+      <svg class="mascot" viewBox="0 0 28 22" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#231f3d" d="M8 0h12v2h3v2h2v8h-2v2H12v2h6v2h2v4H2v-2H0v-4h2v-2h3V3h3z"/>
+        <path fill="#9ced63" d="M9 2h10v2h4v7h-2v1H10v6h7v2H3v-4h4V5h2z"/>
+        <path fill="#59bd5c" d="M3 16h4V9h2v9H6v2H3z"/>
+        <path fill="#e3ff99" d="M9 2h9v2H9zM7 5h2v3H7z"/>
+        <path fill="#fffdf2" d="M12 4h6v6h-6z"/>
+        <path fill="#231f3d" d="M15 5h3v4h-3zM21 7h1v2h-1zM17 11h6v1h-6z"/>
+        <path fill="#fd6892" d="M21 12h5v-1h2v2h-1v1h1v2h-2v-2h-5z"/>
+      </svg>
+      <svg class="wordmark" id="logo" aria-hidden="true"></svg>
+    </h1>
+    <div class="stats">
+      <div class="stat">
+        <span class="label">スコア</span>
+        <output id="score" class="value" aria-label="スコア">0000</output>
+      </div>
+      <div class="stat">
+        <span class="label">スピード</span>
+        <div class="speed">
+          <output id="level" class="value" aria-label="スピード">1</output>
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="screen">
+    <canvas id="cv" width="800" height="800" aria-label="20×20の盤面。リンゴを取って、壁と自分の体を避けよう。">
+      このゲームを遊ぶには、Canvasに対応したブラウザが必要です。
+    </canvas>
+    <div class="intro" id="intro">
+      <div class="ready" aria-label="スタート待ち">
+        <i class="spark"></i><svg id="ready" aria-hidden="true"></svg><i class="spark"></i>
+      </div>
+      <div class="rules">リンゴ1個で <b>+10点</b><br>5個ごとにスピードアップ</div>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+      <strong id="message"></strong>
+      <span id="detail"></span>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pad" role="group" aria-label="移動">
+      <button type="button" data-dir="left" aria-label="左"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1v4h8v6H7v4L0 8z"/></svg></button>
+      <button type="button" data-dir="up" aria-label="上"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 7L8 0l7 7h-4v8H5V7z"/></svg></button>
+      <button type="button" data-dir="down" aria-label="下"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9l7 7 7-7h-4V1H5v8z"/></svg></button>
+      <button type="button" data-dir="right" aria-label="右"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1v4H1v6h8v4l7-7z"/></svg></button>
+      <div class="hint"><span class="keyboard">矢印キー / WASD</span><span class="touch">タップ / スワイプ</span></div>
+    </div>
+    <div class="primary">
+      <button type="button" id="action" aria-keyshortcuts="Space">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" d="M2 1v14l13-7z"/></svg>
+        <span id="caption">スタート</span>
+      </button>
+      <div class="hint"><span class="keyboard">Space</span><span class="touch">タップで操作</span></div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+// 盤面の座標は常にマス単位。先頭が頭、末尾が尻尾。
+const SIZE = 20;
+const INTERVALS = [120, 105, 90, 75, 60];
+const POINTS = 10;
+const PER_LEVEL = 5;
+const vectors = {
+  left: {x:-1, y:0}, up: {x:0, y:-1}, down: {x:0, y:1}, right: {x:1, y:0}
+};
+const $ = id => document.getElementById(id);
+const canvas = $('cv');
+const ctx = canvas.getContext('2d');
+const bars = document.querySelectorAll('.bars i');
+const buttons = document.querySelectorAll('[data-dir]');
+let timer = null;
+let game;
+
+function newRound() {
+  return {
+    phase: 'ready',
+    snake: [{x:10,y:10}, {x:9,y:10}, {x:8,y:10}, {x:8,y:11}, {x:7,y:11}],
+    dir: vectors.right, turns: [],
+    food: {x:15,y:10}, eaten: 0
+  };
+}
+
+function score() { return game.eaten * POINTS; }
+function speedIndex() {
+  return Math.min(Math.floor(game.eaten / PER_LEVEL), INTERVALS.length - 1);
+}
+function same(a, b) { return a.x === b.x && a.y === b.y; }
+
+function placeFood(snake) {
+  // 残り1マスでも再抽選せず、空きマスを同じ確率で選ぶ。
+  const occupied = new Set(snake.map(p => p.y * SIZE + p.x));
+  const free = [];
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (!occupied.has(i)) free.push(i);
+  }
+  if (free.length === 0) return null;
+  const index = free[Math.floor(Math.random() * free.length)];
+  return {x: index % SIZE, y: Math.floor(index / SIZE)};
+}
+
+function schedule() {
+  clearTimeout(timer);
+  timer = game.phase === 'running' ? setTimeout(step, INTERVALS[speedIndex()]) : null;
+}
+
+function step() {
+  if (game.phase !== 'running') return;
+  const {snake, food, turns} = game;
+  const dir = turns.shift() || game.dir;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  // 移動の可否が決まるまで、体・スコア・餌を変更しない。
+  if (head.x < 0 || head.x >= SIZE || head.y < 0 || head.y >= SIZE) {
+    setPhase('over', '壁にぶつかりました');
+    return;
+  }
+  const eating = same(head, food);
+  // 食べないときだけ、この手で空く尻尾のマスへ進める。
+  const occupiedLength = eating ? snake.length : snake.length - 1;
+  for (let i = 0; i < occupiedLength; i++) {
+    if (same(head, snake[i])) {
+      setPhase('over', '自分の体にぶつかりました');
+      return;
+    }
+  }
+
+  game.dir = dir;
+  snake.unshift(head);
+  if (eating) {
+    game.eaten++;
+    game.food = placeFood(snake);
+    updateStats();
+    if (game.food === null) {
+      setPhase('won', 'すべてのマスを埋めました');
+      return;
+    }
+  } else {
+    snake.pop();
+  }
+  draw();
+  schedule();
+}
+
+const labels = {
+  ready: 'スタート', running: '一時停止', paused: '再開', over: 'リスタート', won: 'リスタート'
+};
+function setPhase(phase, reason = '') {
+  game.phase = phase;
+  if (phase !== 'running') game.turns.length = 0;
+  schedule();
+  $('intro').hidden = phase !== 'ready';
+  const paused = phase === 'paused';
+  const ended = phase === 'over' || phase === 'won';
+  $('notice').hidden = !paused && !ended;
+  $('message').textContent = paused ? '一時停止' : phase === 'won' ? 'クリア！' : ended ? 'ゲームオーバー' : '';
+  $('detail').textContent = ended ? reason + '　／　' + score() + '点' : paused ? '「再開」で続きをプレイ' : '';
+  $('caption').textContent = labels[phase];
+  const icon = phase === 'running' ? 'M2 1h4v14H2zM10 1h4v14h-4z'
+    : ended ? 'M1 1v6h6L4.9 4.9A4.6 4.6 0 1 1 3.6 10H.6A7.5 7.5 0 1 0 2.9 2.9z'
+    : 'M2 1v14l13-7z';
+  $('symbol').setAttribute('d', icon);
+  updateStats();
+  draw();
+}
+
+function updateStats() {
+  $('score').textContent = String(score()).padStart(4, '0');
+  $('level').textContent = speedIndex() + 1;
+  bars.forEach((bar, i) => bar.classList.toggle('on', i <= speedIndex()));
+}
+
+function action() {
+  if (game.phase === 'over' || game.phase === 'won') game = newRound();
+  setPhase(game.phase === 'running' ? 'paused' : 'running');
+}
+
+function steer(dir) {
+  if (game.phase !== 'running' && game.phase !== 'ready') return;
+  const queue = game.turns;
+  // 入力順に最大2手を記憶し、1回の移動で1手だけ反映する。
+  const last = queue.length ? queue[queue.length - 1] : game.dir;
+  if (dir.x === -last.x && dir.y === -last.y) return;
+  if (!same(dir, last) && queue.length < 2) queue.push(dir);
+  if (game.phase === 'ready') setPhase('running');
+}
+
+const keyMap = new Map([
+  ['ArrowUp','up'], ['ArrowDown','down'], ['ArrowLeft','left'], ['ArrowRight','right'],
+  ['w','up'], ['a','left'], ['s','down'], ['d','right']
+]);
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const direction = keyMap.get(key);
+  const restart = key === 'r' && (game.phase === 'over' || game.phase === 'won');
+  if (!direction && key !== ' ' && !restart) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (direction) steer(vectors[direction]);
+  else action();
+});
+$('action').addEventListener('click', action);
+buttons.forEach(button => {
+  button.addEventListener('click', () => steer(vectors[button.dataset.dir]));
+});
+
+// 指を離す前に最初のスワイプを認識する。離すまで二重に入力しない。
+let swipe = null;
+canvas.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  swipe = {id: event.pointerId, x: event.clientX, y: event.clientY};
+  if (event.isTrusted) canvas.setPointerCapture(event.pointerId);
+});
+function readSwipe(event) {
+  if (!swipe || swipe.id !== event.pointerId) return;
+  const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+  swipe = null;
+  steer(Math.abs(dx) > Math.abs(dy)
+    ? (dx < 0 ? vectors.left : vectors.right)
+    : (dy < 0 ? vectors.up : vectors.down));
+}
+canvas.addEventListener('pointermove', readSwipe);
+canvas.addEventListener('pointerup', event => {
+  readSwipe(event);
+  if (swipe && swipe.id === event.pointerId) swipe = null;
+});
+canvas.addEventListener('lostpointercapture', () => { swipe = null; });
+canvas.addEventListener('pointercancel', () => { swipe = null; });
+function autoPause() {
+  swipe = null;
+  if (game.phase === 'running') setPhase('paused');
+}
+window.addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+
+// マスの大きさは Canvas の描画サイズから求める。絵柄は1マス20単位。
+const unit = 20;
+function rect(color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+function drawApple(p) {
+  ctx.save();
+  ctx.translate(p.x * unit, p.y * unit);
+  rect('#ffc47e', 9, 1, 2, 6);
+  rect('#91ed76', 12, 1, 6, 2);
+  rect('#65c85f', 11, 3, 5, 2);
+  rect('#d73958', 2, 7, 16, 9);
+  rect('#d73958', 4, 15, 12, 3);
+  rect('#d73958', 5, 18, 4, 1);
+  rect('#d73958', 11, 18, 4, 1);
+  rect('#ff5c67', 4, 5, 5, 2);
+  rect('#ff5c67', 11, 5, 5, 2);
+  rect('#ff5c67', 2, 7, 15, 7);
+  rect('#ff5c67', 4, 14, 11, 2);
+  rect('#fff2d5', 6, 7, 3, 2);
+  rect('#fff2d5', 4, 9, 2, 3);
+  ctx.restore();
+}
+
+function drawSnake() {
+  const {snake, dir} = game;
+  // 隣り合う節の間だけをつなぎ、折り返したときの輪郭を残す。
+  for (let i = snake.length - 1; i > 0; i--) {
+    const a = snake[i], b = snake[i - 1];
+    rect('#85df65', (a.x+b.x)*unit/2 + 3, (a.y+b.y)*unit/2 + 3, 14, 14);
+  }
+  for (let i = snake.length - 1; i > 0; i--) {
+    const p = snake[i];
+    ctx.save();
+    ctx.translate(p.x * unit, p.y * unit);
+    rect('#56b963', 2, 4, 16, 12);
+    rect('#56b963', 4, 2, 12, 16);
+    rect('#97ec68', 2, 4, 16, 10);
+    rect('#97ec68', 4, 2, 12, 14);
+    rect('#cbfa88', 5, 3, 8, 2);
+    if (i % 2 === 0) rect('#6ed361', 10, 10, 4, 3);
+    ctx.restore();
+  }
+  const p = snake[0];
+  ctx.save();
+  ctx.translate((p.x+.5)*unit, (p.y+.5)*unit);
+  ctx.rotate(Math.atan2(dir.y, dir.x));
+  rect('#aff36b', -9, -7, 18, 14);
+  rect('#aff36b', -7, -9, 14, 18);
+  rect('#d6ff93', -6, -8, 9, 2);
+  rect('#68c958', -6, 7, 12, 2);
+  for (const y of [-7, 2]) {
+    rect('#fffbea', 0, y, 6, 5);
+    rect('#1a1930', 3, y+1, 3, 4);
+  }
+  rect('#ff7892', 6, -1, 4, 2);
+  ctx.restore();
+}
+
+function draw() {
+  const scale = canvas.width / (SIZE * unit);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  rect('#1c2037', 0, 0, SIZE * unit, SIZE * unit);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = y % 2; x < SIZE; x += 2) {
+      rect('#21263e', x * unit, y * unit, unit, unit);
+    }
+  }
+  if (game.food) drawApple(game.food);
+  drawSnake();
+}
+
+// タイトル用の小さなビットマップ文字。フォントのダウンロードは不要。
+const pixels = {
+  S: ['01111','11000','11000','01110','00011','00011','11110'],
+  N: ['11001','11101','11101','11111','10111','10111','10011'],
+  A: ['01110','11011','11011','11111','11011','11011','11011'],
+  K: ['11011','11011','11110','11100','11110','11011','11011'],
+  E: ['11111','11000','11000','11110','11000','11000','11111'],
+  R: ['11110','11011','11011','11110','11110','11011','11011'],
+  D: ['11110','11011','11011','11011','11011','11011','11110'],
+  Y: ['11011','11011','11011','01110','00100','00100','00100'],
+  '?':['01110','11011','00011','00110','00100','00000','00100']
+};
+function lettering(id, text) {
+  const svg = $(id);
+  svg.setAttribute('viewBox', '0 0 ' + (text.length * 6 - 1) + ' 7');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  let d = '';
+  [...text].forEach((ch, i) => pixels[ch].forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '1') d += 'M' + (i * 6 + x) + ' ' + y + 'h1v1h-1z';
+    }
+  }));
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'currentColor');
+  svg.appendChild(path);
+}
+lettering('logo', 'SNAKE');
+lettering('ready', 'READY?');
+game = newRound();
+setPhase('ready');
+</script>
+</body>
+</html>
