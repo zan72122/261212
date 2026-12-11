@@ -1,0 +1,567 @@
+    <!doctype html>
+    <html lang="ja">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title></title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #bfe3f5;
+      }
+      body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      canvas { display: block; }
+      #ui {
+        position: fixed; left: 0; right: 0; top: 0; z-index: 5;
+        display: flex; align-items: flex-start; justify-content: space-between;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 0;
+        pointer-events: none;
+      }
+      .pill {
+        pointer-events: auto;
+        background: rgba(255,255,255,.92);
+        border: 2px solid rgba(255,255,255,.95);
+        box-shadow: 0 2px 10px rgba(40,70,110,.18);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 15px; font-weight: 800; color: #33506e;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .pill b { font-size: 18px; color: #ff6b9d; }
+      #timerPill.warn b { color: #e5484d; }
+      #timerPill.warn { animation: pulse .5s infinite alternate; }
+      @keyframes pulse { from { transform: scale(1);} to { transform: scale(1.07);} }
+      #tray {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+        padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+        display: flex; gap: 8px; justify-content: center;
+        pointer-events: none;
+      }
+      .trayBtn {
+        pointer-events: auto;
+        flex: 1; max-width: 150px;
+        border: 2px solid #fff;
+        border-radius: 18px;
+        padding: 10px 6px 8px;
+        font-size: 15px; font-weight: 800; color: #4a3a2a;
+        background: linear-gradient(#fffdf6,#ffe9f2);
+        box-shadow: 0 3px 0 rgba(90,60,20,.18);
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        font-family: inherit;
+      }
+      .trayBtn .ico { font-size: 26px; line-height: 1; }
+      .trayBtn .lbl { font-size: 12px; color: #8a6a55; font-weight: 700; }
+      .trayBtn.active { background: linear-gradient(#ffe3ee,#ffc9dd); outline: 3px solid #ff8fb3; }
+      .trayBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90,60,20,.18); }
+      #help {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(86px + env(safe-area-inset-bottom));
+        z-index: 5; pointer-events: none;
+        background: rgba(255,255,255,.9);
+        color: #5a6b80; font-size: 13px; font-weight: 700;
+        padding: 6px 12px; border-radius: 999px;
+        box-shadow: 0 2px 8px rgba(40,70,110,.15);
+        white-space: nowrap;
+      }
+      #overlay {
+        position: fixed; inset: 0; z-index: 10;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(70,110,150,.28);
+        backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      }
+      #panel {
+        width: min(92vw, 520px);
+        background: #fffdf6;
+        border-radius: 26px;
+        border: 4px solid #fff;
+        box-shadow: 0 14px 40px rgba(30,60,90,.3);
+        padding: 24px 22px 20px;
+        text-align: center;
+      }
+      #panel h1 { font-size: 26px; color: #33506e; line-height: 1.3; }
+      #panel h1 .em { font-size: 40px; display: block; }
+      #panel p { margin: 12px 0; font-size: 15px; line-height: 1.7; color: #5a6b80; font-weight: 600; }
+      #panel .rule { background: #eef7ff; border-radius: 14px; padding: 10px 12px; text-align: left; font-size: 14px; line-height: 1.8; color: #33506e; }
+      #startBtn {
+        margin-top: 14px; width: 100%;
+        padding: 14px; font-size: 20px; font-weight: 900; color: #fff;
+        background: linear-gradient(#ff9ec0,#ff6b9d);
+        border: none; border-radius: 999px;
+        box-shadow: 0 5px 0 #d94f83;
+        font-family: inherit;
+      }
+      #startBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d94f83; }
+      #toast {
+        position: fixed; left: 50%; top: 22%; transform: translate(-50%,-50%) scale(.9);
+        z-index: 9; pointer-events: none;
+        font-size: 30px; font-weight: 900; color: #ff6b9d;
+        text-shadow: 0 2px 0 #fff, 0 4px 14px rgba(0,0,0,.25);
+        opacity: 0; transition: opacity .18s, transform .18s;
+        white-space: nowrap;
+      }
+      #toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    </style>
+    </head>
+    <body>
+    <canvas id="c"></canvas>
+    <div id="ui">
+      <div class="pill">⛄ <b id="score">0</b> &nbsp;つくったよ</div>
+      <div class="pill" id="timerPill">⏰ <b id="time">90</b></div>
+      <div class="pill">❄️ <b id="left">3</b> &nbsp;のこり</div>
+    </div>
+    <div id="help">そりを ドラッグして うごかそう！</div>
+    <div id="tray">
+      <button class="trayBtn active" data-part="ball"> <span class="ico">⚪</span>ゆきだま<span class="lbl">まるく ころがす</span></button>
+      <button class="trayBtn" data-part="face"> <span class="ico">🥕</span>かお<span class="lbl">め・はな・ぼうし</span></button>
+      <button class="trayBtn" data-part="sled"> <span class="ico">🛷</span>そり<span class="lbl">すべって あそぶ</span></button>
+    </div>
+    <div id="toast"></div>
+    <div id="overlay">
+      <div id="panel">
+        <h1><span class="em">⛄❄️🛷</span>ゆきの おかで<br>そりと ゆきだるま</h1>
+        <p>ゆきの おかで あそぼう！<br>そりを すべらせて、ゆきだまを ころがして、<br>かわいい ゆきだるまを つくろう！</p>
+        <div class="rule">
+          🛷 <b>そり</b>：ドラッグで うごかす<br>
+          ⚪ <b>ゆきだま</b>：タップで おっきくする<br>
+          🥕 <b>かお</b>：タップで つける<br>
+          ⛄ ゆきだるまが できたら <b>＋50</b>！
+        </div>
+        <button id="startBtn">▶ はじめる</button>
+        <p style="font-size:12px;color:#9a8a7a">おとが でます。おとなの ひとと いっしょに あそんでね。</p>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+    (function(){
+    "use strict";
+    // ---------- 状態 ----------
+    var canvas = document.getElementById('c');
+    var renderer, scene, camera;
+    var W = 0, H = 0, DPR = 1;
+    var state = 'title'; // title | playing | over
+    var score = 0, timeLeft = 90, snowmenLeft = 3;
+    var mode = 'ball'; // ball | face | sled
+    var sled = null, sledTarget = null;
+    var balls = [], parts = [], flakes = [], sparkles = [];
+    var trees = [], ground = null;
+    var raycaster = new THREE.Raycaster();
+    var pointerNDC = new THREE.Vector2();
+    var audioCtx = null, soundOn = true;
+    var last = performance.now();
+    var snowmanCount = 0;
+    var scoreEl = document.getElementById('score');
+    var timeEl = document.getElementById('time');
+    var leftEl = document.getElementById('left');
+    var timerPill = document.getElementById('timerPill');
+    var helpEl = document.getElementById('help');
+    var toastEl = document.getElementById('toast');
+    var overlay = document.getElementById('overlay');
+    var panel = document.getElementById('panel');
+    var startBtn = document.getElementById('startBtn');
+    var trayBtns = Array.prototype.slice.call(document.querySelectorAll('.trayBtn'));
+    
+    // ---------- ユーティリティ ----------
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+    function $(id){ return document.getElementById(id); }
+    
+    // ---------- 音 ----------
+    function initAudio(){
+      if (!audioCtx){ try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function tone(f, d, type, v, delay){
+      if (!soundOn || !audioCtx) return;
+      var t = audioCtx.currentTime + (delay||0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type||'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v||0.12, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+d);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+d+0.05);
+    }
+    function sfxPop(){ tone(620, .18, 'sine', .14); tone(930, .22, 'sine', .1, .05); }
+    function sfxGood(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.25,'triangle',.12,i*.09); }); }
+    function sfxSlide(){ tone(300, .3, 'sine', .06); tone(420, .3, 'sine', .05, .08); }
+    function sfxClick(){ tone(700, .08, 'sine', .08); }
+    
+    // ---------- 3D 初期化 ----------
+    function initThree(){
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbfe3f5);
+      scene.fog = new THREE.Fog(0xbfe3f5, 18, 42);
+      camera = new THREE.PerspectiveCamera(52, window.innerWidth/window.innerHeight, 0.1, 100);
+      camera.position.set(0, 6.5, 11);
+      camera.lookAt(0, 0.5, 0);
+    
+      var hemi = new THREE.HemisphereLight(0xffffff, 0xcfe8ff, 0.95);
+      scene.add(hemi);
+      var sun = new THREE.DirectionalLight(0xfff2cc, 0.9);
+      sun.position.set(6, 12, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024,1024);
+      sun.shadow.camera.left=-12; sun.shadow.camera.right=12;
+      sun.shadow.camera.top=12; sun.shadow.camera.bottom=-12;
+      scene.add(sun);
+    
+      // 雪の丘（なだらかな丘）
+      var hillGeo = new THREE.PlaneGeometry(34, 34, 40, 40);
+      hillGeo.rotateX(-Math.PI/2);
+      var pos = hillGeo.attributes.position;
+      for (var i=0;i<pos.count;i++){
+        var x = pos.getX(i), z = pos.getZ(i);
+        var y = Math.sin(x*0.22)*0.7 + Math.cos(z*0.18)*0.7 + Math.max(0, 6-Math.abs(x))*0.12;
+        // 中央を少し平らに（遊び場）
+        if (Math.abs(x)<4 && Math.abs(z)<4) y *= 0.35;
+        pos.setY(i, y);
+      }
+      hillGeo.computeVertexNormals();
+      ground = new THREE.Mesh(hillGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }));
+      ground.receiveShadow = true;
+      scene.add(ground);
+    
+      // 木（モミの木）
+      for (var t=0;t<9;t++){
+        var tx = rand(-13,13), tz = rand(-11,6);
+        if (Math.abs(tx)<3.5 && Math.abs(tz)<3.5) continue;
+        var tree = makeTree();
+        tree.position.set(tx, groundHeight(tx,tz), tz);
+        tree.scale.setScalar(rand(0.8,1.4));
+        scene.add(tree); trees.push(tree);
+      }
+      // 雪の結晶（降雪パーティクル）
+      var flakeGeo = new THREE.BufferGeometry();
+      var flakePos = new Float32Array(220*3);
+      for (var f=0;f<220;f++){
+        flakePos[f*3]=rand(-14,14); flakePos[f*3+1]=rand(0,12); flakePos[f*3+2]=rand(-12,10);
+      }
+      flakeGeo.setAttribute('position', new THREE.BufferAttribute(flakePos,3));
+      var flakeMat = new THREE.PointsMaterial({ color:0xffffff, size:0.14, transparent:true, opacity:0.9 });
+      var flakePts = new THREE.Points(flakeGeo, flakeMat);
+      scene.add(flakePts);
+      flakes.push(flakePts);
+    
+      // そり
+      sled = makeSled();
+      sled.position.set(0, groundHeight(0,2)+0.25, 2);
+      scene.add(sled);
+      sledTarget = sled.position.clone();
+    
+      // はじめのゆきだま 2個
+      addBall(-2.2, 1.2, 0.55);
+      addBall(2.4, 0.6, 0.45);
+      window.addEventListener('resize', onResize);
+    }
+    function groundHeight(x,z){
+      var y = Math.sin(x*0.22)*0.7 + Math.cos(z*0.18)*0.7 + Math.max(0, 6-Math.abs(x))*0.12;
+      if (Math.abs(x)<4 && Math.abs(z)<4) y *= 0.35;
+      return y;
+    }
+    function onResize(){
+      W = window.innerWidth; H = window.innerHeight;
+      camera.aspect = W/H; camera.updateProjectionMatrix();
+      renderer.setSize(W,H);
+    }
+    function makeTree(){
+      var g = new THREE.Group();
+      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.24,0.8,8), new THREE.MeshStandardMaterial({color:0x8a5a3b, roughness:1}));
+      trunk.position.y = 0.4; trunk.castShadow = true; g.add(trunk);
+      var greens = [0x2e8b57, 0x3aa76d, 0x2f7d4f];
+      for (var i=0;i<3;i++){
+        var r = 1.05 - i*0.28;
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(r, 1.1, 8), new THREE.MeshStandardMaterial({color:greens[i%3], roughness:0.9}));
+        cone.position.y = 1.1 + i*0.7; cone.castShadow = true; g.add(cone);
+      }
+      var top = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({color:0xffffff}));
+      top.position.y = 3.3; g.add(top);
+      return g;
+    }
+    function makeSled(){
+      var g = new THREE.Group();
+      var wood = new THREE.MeshStandardMaterial({color:0xc96f3f, roughness:0.7});
+      var wood2 = new THREE.MeshStandardMaterial({color:0xe8a06a, roughness:0.7});
+      for (var i=-1;i<=1;i++){
+        var plank = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.08,1.5), i===0?wood2:wood);
+        plank.position.set(i*0.36, 0.28, 0); plank.castShadow = true; g.add(plank);
+      }
+      var runnerMat = new THREE.MeshStandardMaterial({color:0x8a5a3b, roughness:0.6});
+      [-0.5,0.5].forEach(function(x){
+        var runner = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,1.7), runnerMat);
+        runner.position.set(x, 0.08, 0); g.add(runner);
+        var up = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.28,0.08), runnerMat);
+        up.position.set(x, 0.22, 0.82); up.rotation.x = -0.5; g.add(up);
+      });
+      var rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.7,6), new THREE.MeshStandardMaterial({color:0xfff2cc}));
+      rope.position.set(0, 0.3, 1.05); rope.rotation.x = 1.1; g.add(rope);
+      // 女の子（シンプルな雪だるま風の人形）
+      var body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), new THREE.MeshStandardMaterial({color:0xff8fb3}));
+      body.position.set(0, 0.62, -0.1); body.castShadow = true; g.add(body);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), new THREE.MeshStandardMaterial({color:0xffe0c0}));
+      head.position.set(0, 1.05, -0.1); head.castShadow = true; g.add(head);
+      var hat = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.32, 10), new THREE.MeshStandardMaterial({color:0xff6b9d}));
+      hat.position.set(0, 1.32, -0.1); g.add(hat);
+      var eyeMat = new THREE.MeshBasicMaterial({color:0x333333});
+      [-0.08,0.08].forEach(function(x){
+        var eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), eyeMat);
+        eye.position.set(x, 1.08, 0.1); g.add(eye);
+      });
+      return g;
+    }
+    function addBall(x, z, r){
+      var b = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9}));
+      b.position.set(x, groundHeight(x,z)+r*0.9, z);
+      b.castShadow = true;
+      b.userData = { type:'ball', r:r, grown:0 };
+      scene.add(b); balls.push(b);
+      return b;
+    }
+    function growBall(b){
+      if (b.userData.r >= 1.05) { showToast('もう おっきいよ！'); return; }
+      b.userData.r += 0.18;
+      b.scale.setScalar(b.userData.r / 0.55 * (b.userData.baseScale||1));
+      // 正確には初期半径で割る
+      var base = b.userData.initR || 0.55;
+      b.scale.setScalar(b.userData.r / base);
+      b.position.y = groundHeight(b.position.x, b.position.z) + b.userData.r*0.9;
+      b.userData.grown++;
+      score += 5;
+      sfxPop();
+      burst3(b.position.x, b.position.y+0.5, b.position.z, 0xffffff);
+      updateHUD();
+      checkSnowman();
+    }
+    function addFacePart(b){
+      // 目・鼻・ボタン・帽子を順に付ける
+      var n = b.userData.faceCount || 0;
+      var y = b.position.y, r = b.userData.r;
+      var mat = new THREE.MeshStandardMaterial({color:0x333333, roughness:0.5});
+      var mesh;
+      if (n===0){
+        mesh = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.35, 8), new THREE.MeshStandardMaterial({color:0xff8c42}));
+        mesh.rotation.x = Math.PI/2; mesh.position.set(0, 0.15, r*0.95);
+      } else if (n===1 || n===2){
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat);
+        mesh.position.set(n===1?-0.18:0.18, 0.45, r*0.9);
+      } else if (n===3){
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.32,0.22,12), new THREE.MeshStandardMaterial({color:0x33506e}));
+        mesh.position.set(0, r*0.95, 0);
+      } else if (n===4){
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.28,12), new THREE.MeshStandardMaterial({color:0x33506e}));
+        mesh.position.set(0, r*0.95+0.22, 0);
+      } else {
+        showToast('かおは かんせい！');
+        return;
+      }
+      mesh.castShadow = true;
+      var holder = new THREE.Group();
+      holder.add(mesh);
+      holder.position.copy(b.position);
+      holder.userData = { type:'face', ball:b };
+      scene.add(holder);
+      parts.push(holder);
+      b.userData.faceCount = n+1;
+      score += 5;
+      sfxPop();
+      burst3(b.position.x, b.position.y+0.6, b.position.z, 0xffd93d);
+      updateHUD();
+      checkSnowman();
+    }
+    function checkSnowman(){
+      // 大きさ十分＋顔3つ以上で雪だるま完成（ボールごとに判定）
+      for (var i=0;i<balls.length;i++){
+        var b = balls[i];
+        if (b.userData.done) continue;
+        if (b.userData.r >= 0.85 && (b.userData.faceCount||0) >= 3){
+          b.userData.done = true;
+          snowmanCount++;
+          snowmenLeft = Math.max(0, 3 - snowmanCount);
+          score += 50;
+          sfxGood();
+          showToast('⛄ ゆきだるま かんせい！ ＋50');
+          burst3(b.position.x, b.position.y+1, b.position.z, 0xffd93d);
+          updateHUD();
+          if (snowmanCount < 3){
+            setTimeout(function(){
+              if (state!=='playing') return;
+              addBall(rand(-3,3), rand(-2,3), 0.45);
+            }, 600);
+          }
+        }
+      }
+    }
+    function burst3(x,y,z,color){
+      for (var i=0;i<12;i++){
+        var s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({color:color}));
+        s.position.set(x,y,z);
+        s.userData = { vx: rand(-1.5,1.5), vy: rand(0.5,2.5), vz: rand(-1.5,1.5), life: 0.8 };
+        scene.add(s); sparkles.push(s);
+      }
+    }
+    function updateHUD(){
+      scoreEl.textContent = score;
+      timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+      leftEl.textContent = snowmenLeft;
+      timerPill.classList.toggle('warn', timeLeft <= 15 && state==='playing');
+    }
+    function showToast(t){
+      toastEl.textContent = t;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 1200);
+    }
+    
+    // ---------- 入力 ----------
+    function setNDC(clientX, clientY){
+      var rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left)/rect.width)*2 - 1;
+      pointerNDC.y = -((clientY - rect.top)/rect.height)*2 + 1;
+    }
+    function pickBall(clientX, clientY){
+      setNDC(clientX, clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      var hits = raycaster.intersectObjects(balls, false);
+      return hits.length ? hits[0].object : null;
+    }
+    var dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      initAudio();
+      if (state !== 'playing') return;
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      var b = pickBall(e.clientX, e.clientY);
+      if (b){
+        if (mode === 'ball') growBall(b);
+        else if (mode === 'face') addFacePart(b);
+      }
+    }, { passive:false });
+    canvas.addEventListener('pointermove', function(e){
+      if (!dragging || state !== 'playing') return;
+      e.preventDefault();
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      // そりをドラッグで動かす（画面の動きをワールドに変換）
+      sledTarget.x = clamp(sledTarget.x + dx*0.02, -7, 7);
+      sledTarget.z = clamp(sledTarget.z + dy*0.02, -5, 6);
+      if (Math.abs(dx)+Math.abs(dy) > 4) sfxSlide();
+    }, { passive:false });
+    function endDrag(){ dragging = false; }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    
+    // ---------- ゲーム進行 ----------
+    function startGame(){
+      initAudio(); sfxClick();
+      score = 0; timeLeft = 90; snowmenLeft = 3; snowmanCount = 0;
+      mode = 'ball';
+      trayBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.part==='ball'); });
+      updateHUD();
+      overlay.style.display = 'none';
+      state = 'playing';
+      helpEl.textContent = 'そりを ドラッグして うごかそう！';
+    }
+    function endGame(){
+      state = 'over';
+      sfxGood();
+      var msg = score >= 180 ? 'すごい！ゆきだるまマスター！' : score >= 100 ? 'とっても じょうず！' : score >= 50 ? 'よく がんばったね！' : 'おつかれさま！';
+      var em = score >= 180 ? '👑' : score >= 100 ? '🌟' : '⛄';
+      panel.querySelector('h1').innerHTML = '<span class="em">'+em+'</span>'+msg;
+      panel.querySelector('p').innerHTML = 'スコア：<b style="font-size:22px;color:#ff6b9d">'+score+'</b> ポイント<br>ゆきだるま：'+snowmanCount+'体 つくったよ！';
+      panel.querySelector('.rule').innerHTML = '⛄ ゆきだるま '+snowmanCount+'体<br>🛷 そりで すべったよ！<br>もういちど あそんでみよう！';
+      startBtn.textContent = '▶ もういちど あそぶ';
+      overlay.style.display = 'flex';
+      updateHUD();
+    }
+    startBtn.addEventListener('click', function(){
+      if (state==='title' || state==='over') startGame();
+    });
+    trayBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        initAudio(); sfxClick();
+        mode = b.dataset.part;
+        trayBtns.forEach(function(x){ x.classList.toggle('active', x===b); });
+        helpEl.textContent = mode==='ball' ? 'ゆきだまを タップして おっきくしよう！' : mode==='face' ? 'ゆきだまを タップして かおを つけよう！' : 'そりを ドラッグして うごかそう！';
+      });
+    });
+    
+    // ---------- メインループ ----------
+    function animate(now){
+      requestAnimationFrame(animate);
+      var dt = Math.min(0.05, (now - last)/1000 || 0.016);
+      last = now;
+      if (state === 'playing'){
+        timeLeft -= dt;
+        if (timeLeft <= 0){ timeLeft = 0; updateHUD(); endGame(); }
+        updateHUD();
+      }
+      // そりを目標へなめらかに
+      if (sled){
+        sled.position.x += (sledTarget.x - sled.position.x) * Math.min(1, dt*6);
+        sled.position.z += (sledTarget.z - sled.position.z) * Math.min(1, dt*6);
+        sled.position.y = groundHeight(sled.position.x, sled.position.z) + 0.25 + Math.sin(now*0.004)*0.03;
+        sled.rotation.y = Math.atan2(sledTarget.x - sled.position.x, sledTarget.z - sled.position.z);
+      }
+      // 降雪
+      for (var i=0;i<flakes.length;i++){
+        var pts = flakes[i];
+        var p = pts.geometry.attributes.position;
+        for (var j=0;j<p.count;j++){
+          var y = p.getY(j) - dt*1.2;
+          if (y < 0) y = 12;
+          p.setY(j, y);
+          p.setX(j, p.getX(j) + Math.sin(now*0.001 + j)*dt*0.3);
+        }
+        p.needsUpdate = true;
+      }
+      // キラキラ
+      for (var s=sparkles.length-1;s>=0;s--){
+        var sp = sparkles[s];
+        sp.position.x += sp.userData.vx*dt;
+        sp.position.y += sp.userData.vy*dt;
+        sp.position.z += sp.userData.vz*dt;
+        sp.userData.vy -= 3*dt;
+        sp.userData.life -= dt;
+        sp.scale.setScalar(Math.max(0.01, sp.userData.life));
+        if (sp.userData.life <= 0){ scene.remove(sp); sparkles.splice(s,1); }
+      }
+      // 木をゆらす
+      for (var t=0;t<trees.length;t++){
+        trees[t].rotation.z = Math.sin(now*0.001 + t)*0.02;
+      }
+      renderer.render(scene, camera);
+    }
+    
+    // ---------- 起動 ----------
+    try {
+      initThree();
+      // 初期ボールの基準半径を記録
+      balls.forEach(function(b){ b.userData.initR = b.userData.r; b.userData.baseScale = 1; });
+      updateHUD();
+      requestAnimationFrame(animate);
+    } catch(err){
+      panel.querySelector('p').textContent = '3Dの じゅんびが できませんでした。ページを リロードしてね。';
+      overlay.style.display = 'flex';
+    }
+    })();
+    </script>
+    </body>
+    </html>
