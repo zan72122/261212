@@ -1,26 +1,22 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPT-6.3 Astra 非ゲーム検証（2026-12-12）</title>
-<style>body{font-family:sans-serif;background:#0f1420;color:#e8ecf4;margin:0;padding:24px;line-height:1.6}
-h1{font-size:22px} .sub{color:#9fb0c9} a.card{display:block;background:#1a2334;border:1px solid #2c3a55;border-radius:12px;padding:16px 18px;margin:12px 0;color:#e8ecf4;text-decoration:none}
-a.card:hover{border-color:#5b84c4} .t{font-size:18px;font-weight:700} .d{color:#b9c6da;font-size:14px} .score{color:#7ee2a0;font-weight:700}</style></head><body>
-<h1>GPT-6.3 Astra「ゲーム以外」徹底検証</h1>
-<p class="sub">2026-12-12 / ChatGPT Work（GPT-6.3 Astra 超高）で生成し、むぎが実物検証した成果物の一覧です。</p>
-<a class="card" href="b01_instrument_lab.html"><span class="t">① 物理モデリング楽器ラボ【最優先】</span><br><span class="d">Karplus-Strongのギター、非調和ピアノ、ウェーブガイドのフルート、膜振動の太鼓、非調和部分音のベル。サンプルなし・数式合成のみ。AudioWorklet実装、構文・描画・エラーなしを確認済み。</span></a>
-<a class="card" href="b02_guitar_3d.html"><span class="t">② 写真→3D：クラシックギター</span><br><span class="d">1枚の写真から分析→Three.jsで3D再構成。回転・ズーム・ワイヤーフレーム・パーツ名・写真比較つき。完全オフライン単一HTML。描画確認済み。</span></a>
-<a class="card" href="b03_melody_report.html"><span class="t">③ 音声認識・採譜レポート</span> <span class="score">全14音 完全一致</span><br><span class="d">正解のある旋律WAVを採譜。音名・時刻・長さ・周波数まで全問正解、倍音比も合成係数を逆算。ピアノロール＋原音/再合成の聴き比べ再生つき。</span></a>
-<a class="card" href="b04_video_report.html"><span class="t">④ 動画認識レポート</span> <span class="score">ほぼ満点</span><br><span class="d">12秒テスト動画の映像＋音声を解析。フラッシュ3回、カウントダウン、ビープ3音（880/660/990Hz・時刻・長さ）まで正確。元動画埋め込み。</span></a>
-<a class="card" href="b05_pdf_report.html"><span class="t">⑤ PDF構造化レポート</span> <span class="score">抽出・検算とも正確</span><br><span class="d">2ページPDFの全文抽出→JSON構造化→月別表の検算（合計31件の一致確認、書かれていない数値は「記載なし」）。</span></a>
-<a class="card" href="b06_practice_dashboard.html"><span class="t">⑥ CSV分析ダッシュボード</span> <span class="score">再計算と全項目一致</span><br><span class="d">90日分の練習記録CSVを統計分析。平均・相関・曜日効果まで、むぎの再計算と完全一致。相関の罠（見かけの相関）の指摘つき。</span></a>
-<a class="card" href="b07_snake_fixed.html"><span class="t">⑦ デバッグ：修正版スネーク</span> <span class="score">バグ21項目を指摘</span><br><span class="d">バグ入りスネークを渡し、行番号つきで21項目を指摘（複合バグは再現つき）。修正版は速度5段階・一時停止・スワイプ対応。動作確認済み。</span></a>
-<a class="card" href="b08_composition.html"><span class="t">⑧ 作曲：「雨上がりの朝の庭」</span><br><span class="d">32小節・A-B-A'形式のオリジナルピアノ小品（全395音）と、大譜表＋ピアノロール同期の再生・演奏アプリ。旋律とコード進行の整合を検算済み、描画・エラーなし確認済み。</span></a>
-
-
-<h1 style="margin-top:36px">第2弾：実在製品の写真 → 3D化＋「使える」再現</h1>
-<p class="sub">実在する製品の写真を候補2枚ずつ渡し、Astra が写真の適正評価（角度・背景・完結性・反射・解像度）→選定→3D再構成→機能再現まで実施。各アプリ内に評価表も収録。</p>
-<a class="card" href="c01_lamp.html"><span class="t">c01 デスクランプ（Anglepoise）</span><br><span class="d">写真評価 A 19点／B 18点で A 採用。点灯・調光・色温度・関節ドラッグで実際に照らせる。点灯動作を実機確認済み。</span></a>
-<a class="card" href="c02_vacuum.html"><span class="t">c02 スティック掃除機（Dyson）</span><br><span class="d">写真評価 A 23点／B 17点で公式写真を採用。ゴミ150個を吸引、カウンタとクリアビンの蓄積、吸引力切替つき。</span></a>
-<a class="card" href="c03_flour.html"><span class="t">c03 小麦粉「Koneru」</span><br><span class="d">写真評価 A 24点／B 15点。粉に触れる→水を加える→こねる（弾力・こね具合％）→のばして破れる、まで工程を再現。</span></a>
-<a class="card" href="c04_trumpet.html"><span class="t">c04 トランペット（Yamaha YTR-2330）</span><br><span class="d">写真評価 B 22点／A 20点で B 採用、製品特定も的中。バルブが下がり、正しい運指の音程で実際に吹ける（理論値と実測波形が一致）。</span></a>
-<a class="card" href="c05_glass.html"><span class="t">c05 ガラスタンブラー（Duralex Picardie）</span><br><span class="d">写真評価 A 22点／B 21点。製品と公称寸法を特定。強化ガラスらしく、30cmでは割れず、1mで216片・3mで540片に粉砕。スローモーション・復元つき。</span></a>
+<title>GPT-6.3 Astra 検証ギャラリー（2026-12-12）</title><style>
+*{box-sizing:border-box} body{font-family:sans-serif;background:#0d1117;color:#e8ecf4;margin:0;padding:20px;line-height:1.5}
+h1{font-size:20px;margin:4px 0 2px} h2{font-size:16px;color:#9fb0c9;margin:28px 0 10px;font-weight:600}
+.sub{color:#8b98ab;font-size:13px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+a.card{display:block;background:#161c26;border:1px solid #2a3444;border-radius:14px;overflow:hidden;color:#e8ecf4;text-decoration:none}
+a.card:hover{border-color:#5b84c4}
+.ph{position:relative;aspect-ratio:4/3;overflow:hidden;background:#000}
+.ph img.main{width:100%;height:100%;object-fit:cover;display:block}
+.ph img.src{position:absolute;right:8px;bottom:8px;width:26%;aspect-ratio:1/1;object-fit:cover;border:2px solid #fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.ph .tag{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px}
+.tx{padding:10px 14px 12px}.t{font-weight:700;font-size:15px}.d{color:#a7b4c8;font-size:13px}
+</style></head><body>
+<h1>GPT-6.3 Astra 検証ギャラリー</h1>
+<p class="sub">各カードの画像は成果物の実スクリーンショットです。第2弾は右下に元の実物写真も重ねています。</p>
+<h2>第1弾 ― ゲーム以外の実力検証（8本）</h2>
+<div class="grid"><a class="card" href="b01_instrument_lab.html"><div class="ph"><img class="main" src="img/b01_instrument_lab.jpg" alt="① 物理モデリング楽器ラボ"></div><div class="tx"><div class="t">① 物理モデリング楽器ラボ</div><div class="d">5楽器を数式合成</div></div></a><a class="card" href="b02_guitar_3d.html"><div class="ph"><img class="main" src="img/b02_guitar_3d.jpg" alt="② 写真→3D ギター"><img class="src" src="img/src_b02.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">② 写真→3D ギター</div><div class="d">正面は写真と見紛う出来</div></div></a><a class="card" href="b03_melody_report.html"><div class="ph"><img class="main" src="img/b03_melody_report.jpg" alt="③ 音声認識・採譜"></div><div class="tx"><div class="t">③ 音声認識・採譜</div><div class="d">全14音 完全一致</div></div></a><a class="card" href="b04_video_report.html"><div class="ph"><img class="main" src="img/b04_video_report.jpg" alt="④ 動画認識"></div><div class="tx"><div class="t">④ 動画認識</div><div class="d">映像＋音声 ほぼ満点</div></div></a><a class="card" href="b05_pdf_report.html"><div class="ph"><img class="main" src="img/b05_pdf_report.jpg" alt="⑤ PDF構造化"></div><div class="tx"><div class="t">⑤ PDF構造化</div><div class="d">抽出・検算とも正確</div></div></a><a class="card" href="b06_practice_dashboard.html"><div class="ph"><img class="main" src="img/b06_practice_dashboard.jpg" alt="⑥ CSV分析ダッシュボード"></div><div class="tx"><div class="t">⑥ CSV分析ダッシュボード</div><div class="d">再計算と全項目一致</div></div></a><a class="card" href="b07_snake_fixed.html"><div class="ph"><img class="main" src="img/b07_snake_fixed.jpg" alt="⑦ デバッグ修正版スネーク"></div><div class="tx"><div class="t">⑦ デバッグ修正版スネーク</div><div class="d">バグ21項目を指摘</div></div></a><a class="card" href="b08_composition.html"><div class="ph"><img class="main" src="img/b08_composition.jpg" alt="⑧ 作曲「雨上がりの朝の庭」"></div><div class="tx"><div class="t">⑧ 作曲「雨上がりの朝の庭」</div><div class="d">32小節・395音</div></div></a></div>
+<h2>第2弾 ― 実在製品の写真 → 3D化＋「使える」再現（5本）</h2>
+<div class="grid"><a class="card" href="c01_lamp.html"><div class="ph"><img class="main" src="img/c01_lamp.jpg" alt="c01 ランプ（Anglepoise）"><img class="src" src="img/src_c01.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">c01 ランプ（Anglepoise）</div><div class="d">写真評価19点の A を採用・点灯する</div></div></a><a class="card" href="c02_vacuum.html"><div class="ph"><img class="main" src="img/c02_vacuum.jpg" alt="c02 掃除機（Dyson）"><img class="src" src="img/src_c02.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">c02 掃除機（Dyson）</div><div class="d">写真評価23点・ゴミ150個を吸引</div></div></a><a class="card" href="c03_flour.html"><div class="ph"><img class="main" src="img/c03_flour.jpg" alt="c03 小麦粉 Koneru"><img class="src" src="img/src_c03.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">c03 小麦粉 Koneru</div><div class="d">写真評価24点・こねて伸ばして破れる</div></div></a><a class="card" href="c04_trumpet.html"><div class="ph"><img class="main" src="img/c04_trumpet.jpg" alt="c04 トランペット（YTR-2330）"><img class="src" src="img/src_c04.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">c04 トランペット（YTR-2330）</div><div class="d">製品特定が的中・実際に吹ける</div></div></a><a class="card" href="c05_glass.html"><div class="ph"><img class="main" src="img/c05_glass.jpg" alt="c05 グラス（Duralex Picardie）"><img class="src" src="img/src_c05.jpg" alt="元の写真"><span class="tag">元の写真</span></div><div class="tx"><div class="t">c05 グラス（Duralex Picardie）</div><div class="d">30cm無傷／3mで540片</div></div></a></div>
 </body></html>
