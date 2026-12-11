@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT-6.3 Astra 非ゲーム検証（2026-12-12）</title>
+<style>body{font-family:sans-serif;background:#0f1420;color:#e8ecf4;margin:0;padding:24px;line-height:1.6}
+h1{font-size:22px} .sub{color:#9fb0c9} a.card{display:block;background:#1a2334;border:1px solid #2c3a55;border-radius:12px;padding:16px 18px;margin:12px 0;color:#e8ecf4;text-decoration:none}
+a.card:hover{border-color:#5b84c4} .t{font-size:18px;font-weight:700} .d{color:#b9c6da;font-size:14px} .score{color:#7ee2a0;font-weight:700}</style></head><body>
+<h1>GPT-6.3 Astra「ゲーム以外」徹底検証</h1>
+<p class="sub">2026-12-12 / ChatGPT Work（GPT-6.3 Astra 超高）で生成し、むぎが実物検証した成果物の一覧です。</p>
+<a class="card" href="b01_instrument_lab.html"><span class="t">① 物理モデリング楽器ラボ【最優先】</span><br><span class="d">Karplus-Strongのギター、非調和ピアノ、ウェーブガイドのフルート、膜振動の太鼓、非調和部分音のベル。サンプルなし・数式合成のみ。AudioWorklet実装、構文・描画・エラーなしを確認済み。</span></a>
+<a class="card" href="b02_guitar_3d.html"><span class="t">② 写真→3D：クラシックギター</span><br><span class="d">1枚の写真から分析→Three.jsで3D再構成。回転・ズーム・ワイヤーフレーム・パーツ名・写真比較つき。完全オフライン単一HTML。描画確認済み。</span></a>
+<a class="card" href="b03_melody_report.html"><span class="t">③ 音声認識・採譜レポート</span> <span class="score">全14音 完全一致</span><br><span class="d">正解のある旋律WAVを採譜。音名・時刻・長さ・周波数まで全問正解、倍音比も合成係数を逆算。ピアノロール＋原音/再合成の聴き比べ再生つき。</span></a>
+<a class="card" href="b04_video_report.html"><span class="t">④ 動画認識レポート</span> <span class="score">ほぼ満点</span><br><span class="d">12秒テスト動画の映像＋音声を解析。フラッシュ3回、カウントダウン、ビープ3音（880/660/990Hz・時刻・長さ）まで正確。元動画埋め込み。</span></a>
+<a class="card" href="b05_pdf_report.html"><span class="t">⑤ PDF構造化レポート</span> <span class="score">抽出・検算とも正確</span><br><span class="d">2ページPDFの全文抽出→JSON構造化→月別表の検算（合計31件の一致確認、書かれていない数値は「記載なし」）。</span></a>
+<a class="card" href="b06_practice_dashboard.html"><span class="t">⑥ CSV分析ダッシュボード</span> <span class="score">再計算と全項目一致</span><br><span class="d">90日分の練習記録CSVを統計分析。平均・相関・曜日効果まで、むぎの再計算と完全一致。相関の罠（見かけの相関）の指摘つき。</span></a>
+<a class="card" href="b07_snake_fixed.html"><span class="t">⑦ デバッグ：修正版スネーク</span> <span class="score">バグ21項目を指摘</span><br><span class="d">バグ入りスネークを渡し、行番号つきで21項目を指摘（複合バグは再現つき）。修正版は速度5段階・一時停止・スワイプ対応。動作確認済み。</span></a>
+<p class="sub">⑧ 作曲（32小節ピアノ曲＋再生アプリ）は生成中。完了次第ここに追加します。</p>
+</body></html>
